@@ -20,6 +20,7 @@ if not hasattr(ct, "_RemainderColsList"):
     ct._RemainderColsList = _RemainderColsList
 
 BASE = Path(__file__).parent
+DRIVE_ID = "1LRgdYgb8eDyrRSxJk78zvdj7EX9ByL5M"  # ID file CSV di Google Drive
 NAVY, TEAL, CORAL, GREY = "#16324F", "#2A9D8F", "#E76F51", "#6B7280"
 COLORS = alt.Scale(domain=["Non-ASD", "ASD"], range=[TEAL, CORAL])
 A_COLS = [f"A{i}_Score" for i in range(1, 11)]
@@ -115,14 +116,12 @@ def read_csv_path(path):
 
 
 def find_dataset():
-    for p in [BASE / "data.csv", *sorted(BASE.glob("*.csv"))]:
-        if p.name.lower().startswith(("contoh", "sample", "hasil", "result")):
-            continue
-        if p.exists():
-            d = read_csv_path(p)
-            if d is not None:
-                return d
-    return None
+    url = f"https://drive.google.com/uc?export=download&id={DRIVE_ID}"
+    try:
+        return read_csv_path(url)
+    except Exception as e:
+        st.warning(f"Gagal mengambil dataset dari Google Drive: {e}")
+        return None
 
 
 model = load_model()
@@ -173,13 +172,7 @@ st.markdown('<div class="stepper">' + "".join(
 if cur == 0:
     df = find_dataset()
     if df is None:
-        st.info("Dataset not found in the app folder. Upload the training CSV to see the overview "
-                "(or add it to the repository as `data.csv`).")
-        up = st.file_uploader("Upload dataset (CSV)", type="csv")
-        if up:
-            df = clean_dataset(pd.read_csv(up))
-            if df is None:
-                st.error("Could not find the diagnosis column (Class/ASD).")
+        st.error("Dataset tidak bisa dibaca. Cek DRIVE_ID, akses link, dan kolom Class/ASD.")
     if df is not None:
         st.subheader("Dataset overview")
         n, asd = len(df), int((df.Diagnosis == "ASD").sum())
